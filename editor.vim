@@ -150,6 +150,20 @@ imap <Esc><BS> <C-w>
 " CoC
 nmap <leader>h :CocCommand document.toggleInlayHint<CR>
 
+" Alt+i: mostrar info (hover, vía LSP) del símbolo bajo el cursor — K queda
+" libre porque ya está remapeado a `gg` más arriba. silent! por si coc
+" todavía no terminó de levantar el server (CocAction, a diferencia de las
+" coc#... de arriba, sí es una función global normal disponible apenas
+" carga el plugin, pero puede tirar "not ready" si el server no arrancó del
+" todo — silent! lo ignora en vez de mostrar el error).
+nnoremap <silent> <M-i> :call NvimShowHover()<CR>
+function! NvimShowHover() abort
+  if !exists('*CocActionAsync')
+    return
+  endif
+  silent! call CocActionAsync('doHover')
+endfunction
+
 " Multicursor (vim-visual-multi): la configuración de sus teclas vive en
 " init.lua, ANTES de que lazy.nvim cargue los plugins — VM lee g:VM_maps una
 " sola vez al arrancar, así que definirla aquí (que se sourcea después) nunca
