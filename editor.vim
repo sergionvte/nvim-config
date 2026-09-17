@@ -52,7 +52,11 @@ set updatetime=100
 set undofile
 
 autocmd FileType python setlocal tabstop=4 shiftwidth=4
-autocmd BufEnter,FocusGained,InsertLeave * set relativenumber
+" neo-tree is excluded: its own FileType autocmd (lua/plugins/neo-tree.lua)
+" turns number/relativenumber off for that buffer, and this BufEnter/
+" FocusGained toggle would otherwise flip relativenumber back on every time
+" the tree window gets focus.
+autocmd BufEnter,FocusGained,InsertLeave * if &filetype !=# 'neo-tree' | set relativenumber | endif
 autocmd BufLeave,FocusLost,InsertEnter * set norelativenumber
 function! s:StripTrailingWhitespace()
   let l:view = winsaveview()
@@ -85,21 +89,22 @@ vmap H 0
 vmap J G
 vmap K gg
 
-" coc.nvim is eager on this branch (loads at startup regardless of buffer),
-" so these coc#... calls are effectively always safe in practice — but
-" guarded the same way as the lazy-coc branch anyway, in case that ever
-" changes here too: exists('*coc#...') alone isn't reliable for a plugin
-" whose &runtimepath entry got added after Vim's own autoload path was
-" first scanned (confirmed on the lazy-coc branch: exists() returned 0 with
-" coc.nvim already loaded, and only flipped to 1 after a manual
-" `:runtime autoload/coc.vim`). NvimConfigCocFn() forces that refresh once
-" on demand if needed, so the check stays correct either way. It's a plain
-" GLOBAL function on purpose, not `s:`/`<SID>`: each `:source` of this file
-" (ReloadConfig, `\\`) gets a new script-id, so a mapping still holding an
-" old `<SID>` pointed at a script-local function that no longer existed —
-" reproduced live as "E117: Unknown function: <SNR>NN_CocFn" when accepting
-" a completion after a reload. A global function isn't tied to any one
-" sourcing, so that can't happen.
+" coc.nvim carga en BufReadPre/BufNewFile (spec.lua) — esos eventos nunca
+" disparan en un buffer nuevo sin nombre (`nvim` sin archivo), así que las
+" funciones coc#... de abajo pueden no existir todavía. exists('*coc#...')
+" solo no alcanza como guarda: para un plugin agregado al runtimepath
+" *después* del arranque (como pasa acá, vía lazy.nvim), Neovim no siempre
+" encuentra su autoload/coc.vim hasta que algo lo fuerza a re-buscar —
+" comprobado: exists() daba 0 con coc.nvim ya cargado, y pasaba a 1 recién
+" después de un `:runtime autoload/coc.vim` manual. NvimConfigCocFn hace ese
+" refresh una sola vez si hace falta, así el resultado es confiable en vez
+" de un falso negativo que apagaría estos atajos también con coc ya
+" andando. Función GLOBAL a propósito, no `s:`/`<SID>`: cada `:source` de
+" este archivo (p. ej. ReloadConfig, `\\`) le asigna un SID nuevo, y un
+" mapping ya definido con el `<SID>` viejo queda apuntando a un script-id
+" que ya no existe — confirmado en vivo: "E117: Unknown function:
+" <SNR>74_CocFn" al aceptar un autocomplete después de recargar. Una
+" función global no tiene ese problema.
 function! NvimConfigCocFn(name) abort
   if exists('*' . a:name)
     return 1
