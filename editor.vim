@@ -96,10 +96,16 @@ vmap K gg
 " *después* del arranque (como pasa acá, vía lazy.nvim), Neovim no siempre
 " encuentra su autoload/coc.vim hasta que algo lo fuerza a re-buscar —
 " comprobado: exists() daba 0 con coc.nvim ya cargado, y pasaba a 1 recién
-" después de un `:runtime autoload/coc.vim` manual. s:CocFn hace ese refresh
-" una sola vez si hace falta, así el resultado es confiable en vez de un
-" falso negativo que apagaría estos atajos también con coc ya andando.
-function! s:CocFn(name) abort
+" después de un `:runtime autoload/coc.vim` manual. NvimConfigCocFn hace ese
+" refresh una sola vez si hace falta, así el resultado es confiable en vez
+" de un falso negativo que apagaría estos atajos también con coc ya
+" andando. Función GLOBAL a propósito, no `s:`/`<SID>`: cada `:source` de
+" este archivo (p. ej. ReloadConfig, `\\`) le asigna un SID nuevo, y un
+" mapping ya definido con el `<SID>` viejo queda apuntando a un script-id
+" que ya no existe — confirmado en vivo: "E117: Unknown function:
+" <SNR>74_CocFn" al aceptar un autocomplete después de recargar. Una
+" función global no tiene ese problema.
+function! NvimConfigCocFn(name) abort
   if exists('*' . a:name)
     return 1
   endif
@@ -108,14 +114,14 @@ function! s:CocFn(name) abort
 endfunction
 
 " Usar Tab para aceptar sugerencia, Shift+Tab para navegar hacia atrás
-inoremap <silent><expr> <TAB> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
+inoremap <silent><expr> <TAB> pumvisible() ? (NvimConfigCocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
 inoremap <silent><expr> <S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
 
 " Shift+Enter también acepta la sugerencia
-inoremap <silent><expr> <S-CR> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
+inoremap <silent><expr> <S-CR> pumvisible() ? (NvimConfigCocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
 
 " Enter normal sin confirmar sugerencia
-inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (<SID>CocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
+inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (NvimConfigCocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
 
 " Navegación entre buffers
 nnoremap <silent><Tab> :BufferLineCycleNext<CR>
