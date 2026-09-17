@@ -89,15 +89,33 @@ vmap H 0
 vmap J G
 vmap K gg
 
+" coc.nvim carga en BufReadPre/BufNewFile (spec.lua) — esos eventos nunca
+" disparan en un buffer nuevo sin nombre (`nvim` sin archivo), así que las
+" funciones coc#... de abajo pueden no existir todavía. exists('*coc#...')
+" solo no alcanza como guarda: para un plugin agregado al runtimepath
+" *después* del arranque (como pasa acá, vía lazy.nvim), Neovim no siempre
+" encuentra su autoload/coc.vim hasta que algo lo fuerza a re-buscar —
+" comprobado: exists() daba 0 con coc.nvim ya cargado, y pasaba a 1 recién
+" después de un `:runtime autoload/coc.vim` manual. s:CocFn hace ese refresh
+" una sola vez si hace falta, así el resultado es confiable en vez de un
+" falso negativo que apagaría estos atajos también con coc ya andando.
+function! s:CocFn(name) abort
+  if exists('*' . a:name)
+    return 1
+  endif
+  silent! execute 'runtime autoload/coc.vim'
+  return exists('*' . a:name)
+endfunction
+
 " Usar Tab para aceptar sugerencia, Shift+Tab para navegar hacia atrás
-inoremap <silent><expr> <TAB> pumvisible() ? coc#_select_confirm() : "\<TAB>"
+inoremap <silent><expr> <TAB> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
 inoremap <silent><expr> <S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
 
 " Shift+Enter también acepta la sugerencia
-inoremap <silent><expr> <S-CR> pumvisible() ? coc#_select_confirm() : "\<CR>"
+inoremap <silent><expr> <S-CR> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
 
 " Enter normal sin confirmar sugerencia
-inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (<SID>CocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
 
 " Navegación entre buffers
 nnoremap <silent><Tab> :BufferLineCycleNext<CR>
