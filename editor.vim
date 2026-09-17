@@ -92,9 +92,15 @@ vmap K gg
 " whose &runtimepath entry got added after Vim's own autoload path was
 " first scanned (confirmed on the lazy-coc branch: exists() returned 0 with
 " coc.nvim already loaded, and only flipped to 1 after a manual
-" `:runtime autoload/coc.vim`). s:CocFn() forces that refresh once on
-" demand if needed, so the check stays correct either way.
-function! s:CocFn(name) abort
+" `:runtime autoload/coc.vim`). NvimConfigCocFn() forces that refresh once
+" on demand if needed, so the check stays correct either way. It's a plain
+" GLOBAL function on purpose, not `s:`/`<SID>`: each `:source` of this file
+" (ReloadConfig, `\\`) gets a new script-id, so a mapping still holding an
+" old `<SID>` pointed at a script-local function that no longer existed —
+" reproduced live as "E117: Unknown function: <SNR>NN_CocFn" when accepting
+" a completion after a reload. A global function isn't tied to any one
+" sourcing, so that can't happen.
+function! NvimConfigCocFn(name) abort
   if exists('*' . a:name)
     return 1
   endif
@@ -103,14 +109,14 @@ function! s:CocFn(name) abort
 endfunction
 
 " Usar Tab para aceptar sugerencia, Shift+Tab para navegar hacia atrás
-inoremap <silent><expr> <TAB> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
+inoremap <silent><expr> <TAB> pumvisible() ? (NvimConfigCocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
 inoremap <silent><expr> <S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
 
 " Shift+Enter también acepta la sugerencia
-inoremap <silent><expr> <S-CR> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
+inoremap <silent><expr> <S-CR> pumvisible() ? (NvimConfigCocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
 
 " Enter normal sin confirmar sugerencia
-inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (<SID>CocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
+inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (NvimConfigCocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
 
 " Navegación entre buffers
 nnoremap <silent><Tab> :BufferLineCycleNext<CR>
