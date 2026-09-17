@@ -85,15 +85,32 @@ vmap H 0
 vmap J G
 vmap K gg
 
+" coc.nvim is eager on this branch (loads at startup regardless of buffer),
+" so these coc#... calls are effectively always safe in practice — but
+" guarded the same way as the lazy-coc branch anyway, in case that ever
+" changes here too: exists('*coc#...') alone isn't reliable for a plugin
+" whose &runtimepath entry got added after Vim's own autoload path was
+" first scanned (confirmed on the lazy-coc branch: exists() returned 0 with
+" coc.nvim already loaded, and only flipped to 1 after a manual
+" `:runtime autoload/coc.vim`). s:CocFn() forces that refresh once on
+" demand if needed, so the check stays correct either way.
+function! s:CocFn(name) abort
+  if exists('*' . a:name)
+    return 1
+  endif
+  silent! execute 'runtime autoload/coc.vim'
+  return exists('*' . a:name)
+endfunction
+
 " Usar Tab para aceptar sugerencia, Shift+Tab para navegar hacia atrás
-inoremap <silent><expr> <TAB> pumvisible() ? coc#_select_confirm() : "\<TAB>"
+inoremap <silent><expr> <TAB> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
 inoremap <silent><expr> <S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
 
 " Shift+Enter también acepta la sugerencia
-inoremap <silent><expr> <S-CR> pumvisible() ? coc#_select_confirm() : "\<CR>"
+inoremap <silent><expr> <S-CR> pumvisible() ? (<SID>CocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
 
 " Enter normal sin confirmar sugerencia
-inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (<SID>CocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
 
 " Navegación entre buffers
 nnoremap <silent><Tab> :BufferLineCycleNext<CR>
