@@ -60,6 +60,16 @@ graphify-out/, .opencode/     Metadata de herramientas de IA (no versionada,
 el del sistema, p. ej. el de Xcode Command Line Tools en macOS) — no hace
 falta instalar nada aparte para C/C++.
 
+Para Python/Django, `lua/config/coc_portable.lua` instala `django-stubs` (los
+tipos de Django) en `~/.local/share/nvim/python-stubs` la primera vez que se
+abre Neovim, con `uv` (o `pip` si no hay `uv`); sin ellos Pyright da falsos
+positivos como `default=0` en un campo de modelo. Para actualizarlos, borrá
+esa carpeta y volvé a abrir Neovim.
+
+`watchman` (lo instala `scripts/setup-macos.sh`) es lo que usa coc para
+avisarle a los LSP de archivos nuevos: sin él, Pyright no resuelve un módulo
+recién creado (`from app.forms import ...`) hasta `:CocRestart`.
+
 ## Atajos principales
 
 Leader = `\`.

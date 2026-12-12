@@ -16,6 +16,11 @@ local checks = {
   kotlin = { name = 'Kotlin', bins = { 'kotlinc', 'kotlin-language-server' } },
 }
 
+-- Herramientas que no son de un lenguaje concreto pero que coc necesita para
+-- todos: sin watchman, los LSP no se enteran de archivos creados/borrados
+-- (p. ej. Pyright no resuelve un forms.py recién creado hasta :CocRestart).
+local common = { name = 'coc (general)', bins = { 'watchman' } }
+
 local function missing_bins(lang)
   local missing = {}
   for _, bin in ipairs(lang.bins) do
@@ -29,9 +34,8 @@ end
 -- Evita repetir el mismo aviso cada vez que abres otro archivo del mismo lenguaje.
 local notified = {}
 
-local function check_filetype(ft)
-  local lang = checks[ft]
-  if not lang or notified[lang.name] then
+local function notify_missing(lang)
+  if notified[lang.name] then
     return
   end
 
@@ -46,6 +50,15 @@ local function check_filetype(ft)
   end
 end
 
+local function check_filetype(ft)
+  local lang = checks[ft]
+  if not lang then
+    return
+  end
+  notify_missing(lang)
+  notify_missing(common)
+end
+
 vim.api.nvim_create_autocmd('FileType', {
   pattern = vim.tbl_keys(checks),
   callback = function(args)
@@ -58,7 +71,8 @@ vim.api.nvim_create_autocmd('FileType', {
 vim.api.nvim_create_user_command('CheckTools', function()
   local seen = {}
   local report = {}
-  for _, lang in pairs(checks) do
+  local all = vim.list_extend({ common }, vim.tbl_values(checks))
+  for _, lang in ipairs(all) do
     if not seen[lang.name] then
       seen[lang.name] = true
       local missing = missing_bins(lang)
