@@ -113,15 +113,23 @@ function! NvimConfigCocFn(name) abort
   return exists('*' . a:name)
 endfunction
 
+" coc dibuja su propio popup: pumvisible() siempre da 0 con él, hay que usar
+" coc#pum#visible(). coc reescribe solo los mapeos con pumvisible() al
+" arrancar, pero NO al recargar este archivo (`\\`), y ahí Tab dejaba de
+" aceptar. CocPum() evita el error si coc (lazy) aún no cargó.
+function! CocPum() abort
+  return exists('g:did_coc_loaded') && coc#pum#visible()
+endfunction
+
 " Usar Tab para aceptar sugerencia, Shift+Tab para navegar hacia atrás
-inoremap <silent><expr> <TAB> pumvisible() ? (NvimConfigCocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<TAB>"
-inoremap <silent><expr> <S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
+inoremap <silent><expr> <TAB> CocPum() ? coc#_select_confirm() : "\<TAB>"
+inoremap <silent><expr> <S-TAB> CocPum() ? coc#pum#prev(1) : "\<C-h>"
 
 " Shift+Enter también acepta la sugerencia
-inoremap <silent><expr> <S-CR> pumvisible() ? (NvimConfigCocFn('coc#_select_confirm') ? coc#_select_confirm() : "\<C-y>") : "\<CR>"
+inoremap <silent><expr> <S-CR> CocPum() ? coc#_select_confirm() : "\<CR>"
 
-" Enter normal sin confirmar sugerencia
-inoremap <silent><expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>" . (NvimConfigCocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
+" Enter acepta si hay popup; si no, salto de línea normal
+inoremap <silent><expr> <cr> CocPum() ? coc#pum#confirm() : "\<C-g>u\<CR>" . (NvimConfigCocFn('coc#on_enter') ? "\<c-r>=coc#on_enter()\<CR>" : "")
 
 " Navegación entre buffers
 nnoremap <silent><Tab> :BufferLineCycleNext<CR>
