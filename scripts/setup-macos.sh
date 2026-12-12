@@ -34,6 +34,8 @@ fi
 
 # 3. Herramientas: Neovim + lo que pide cada lenguaje configurado
 info "Instalando Neovim y herramientas de lenguaje vía Homebrew..."
+# tree-sitter-cli: nvim-treesitter (rama main) lo usa para compilar los
+# parsers; sin él no hay resaltado de sintaxis.
 # watchman: coc lo usa para avisar a los LSP de archivos nuevos/borrados; sin
 # él, Pyright no ve un módulo recién creado ("Import could not be resolved")
 # hasta :CocRestart. uv: instala django-stubs para Pyright la primera vez que
@@ -46,6 +48,7 @@ brew install \
   fzf \
   the_silver_searcher \
   ripgrep \
+  tree-sitter-cli \
   watchman \
   uv \
   go \
