@@ -5,6 +5,9 @@ herramientas que necesitan los lenguajes configurados (Python, JS/TS, Java,
 Go, Kotlin, C/C++), clonan esta config, e instalan los plugins/extensiones.
 Se pueden correr de nuevo sin problema.
 
+Pasos detallados para cada sistema (incluido Linux, que no tiene script) en
+el [README principal](../README.md#instalación).
+
 ## macOS
 
 ```bash

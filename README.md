@@ -4,21 +4,206 @@ Config personal de Neovim armada sobre [lazy.nvim](https://github.com/folke/lazy
 (gestor de plugins) y [coc.nvim](https://github.com/neoclide/coc.nvim) (LSP,
 autocompletado, formateo, snippets). Funciona en macOS, Linux y Windows.
 
-## Instalación en una máquina nueva
+## Instalación
 
-Ver [scripts/README.md](scripts/README.md) — hay un script para macOS
-(probado de punta a punta) y uno para Windows. Instalan todo lo necesario,
-clonan este repo y dejan los plugins listos.
+### Requisitos
 
-Dentro de Neovim, en cualquier momento:
+Lo que necesita la config, en cualquier sistema operativo. Los scripts de
+macOS y Windows instalan casi todo esto solos; en Linux se instala a mano
+(ver abajo).
 
+| Herramienta | Para qué | Versión mínima |
+|---|---|---|
+| Neovim | El editor | **0.12** (lo exige nvim-treesitter) |
+| git, curl, tar | Clonar el repo, lazy.nvim y los parsers | — |
+| Compilador C (clang/gcc/MSVC) y `make` | Compilar parsers de treesitter, fzf y vim-hexokinase | — |
+| `tree-sitter` CLI | Instalar los parsers de treesitter (resaltado) | **0.26.1**, del gestor de paquetes, no de npm |
+| Node.js + yarn | coc.nvim (autocompletado y LSP) | **Node 24.12** |
+| Python 3 + pip | coc-pyright, pynvim | — |
+| ripgrep, fzf, the_silver_searcher (`ag`) | Buscar archivos y texto (`Ctrl+K`, `Ctrl+J`) | — |
+| watchman | Que los LSP vean archivos nuevos sin `:CocRestart` | — |
+| uv (opcional) | Instalar `django-stubs` para Pyright (si falta, usa pip) | — |
+| Nerd Font (FiraCode Nerd Font) | Iconos del árbol, bufferline y lualine | — |
+
+Por lenguaje (solo si lo usás): Go (`go`, `gopls`), Java (JDK 17+; 21
+recomendado), Kotlin (`kotlinc`, `kotlin-language-server`), `black` para
+formatear Python. C/C++ no necesita nada: `coc-clangd` descarga su propio
+`clangd`.
+
+### macOS (script, probado de punta a punta)
+
+1. Abrí la Terminal y corré:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/sergionvte/nvim-config/main/scripts/setup-macos.sh | bash
+   ```
+
+   O, si preferís revisar el script antes de correrlo:
+
+   ```bash
+   git clone https://github.com/sergionvte/nvim-config.git ~/.config/nvim
+   bash ~/.config/nvim/scripts/setup-macos.sh
+   ```
+
+2. Si te pide instalar las **Xcode Command Line Tools**, aceptá en la
+   ventana que aparece y, cuando termine, volvé a correr el paso 1.
+3. Si al final avisa que `openjdk@21` no está en tu `PATH`, agregá a tu
+   `~/.zshrc` la línea que te muestra y abrí una terminal nueva.
+4. En tu terminal (Terminal, iTerm2, Ghostty…), elegí **FiraCode Nerd Font**
+   como fuente.
+5. Seguí con [Después de instalar](#después-de-instalar).
+
+El script se puede correr de nuevo sin problema: todos los pasos son
+idempotentes.
+
+### Windows (script, sin probar en una máquina real)
+
+1. Instalá **App Installer** desde la Microsoft Store si `winget` no existe
+   en tu PowerShell.
+2. Abrí PowerShell y corré:
+
+   ```powershell
+   git clone https://github.com/sergionvte/nvim-config.git "$env:LOCALAPPDATA\nvim"
+   & "$env:LOCALAPPDATA\nvim\scripts\setup-windows.ps1"
+   ```
+
+   Si `git` todavía no está instalado, instalalo primero con
+   `winget install --id Git.Git -e` y abrí una PowerShell nueva.
+   Si PowerShell no deja ejecutar el script, permitilo para tu usuario con
+   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+3. Cerrá y abrí una terminal nueva para que se actualice el `PATH`, y volvé
+   a correr el script si algo falló la primera vez.
+4. El script **no** instala estas herramientas; instalalas a mano:
+   - **`tree-sitter` CLI** (0.26.1+): descargá el binario de Windows desde
+     las [releases de tree-sitter](https://github.com/tree-sitter/tree-sitter/releases)
+     y dejalo en una carpeta del `PATH`.
+   - **Compilador C**: las *Build Tools for Visual Studio* con "Desktop
+     development with C++", o `zig`/`gcc` en el `PATH`.
+   - **yarn**: `npm install -g yarn`.
+   - **uv** (opcional): ver [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).
+   - **vim-hexokinase** necesita un binario precompilado en Windows (ver
+     `:h hexokinase-installation`).
+   - **watchman** no se instala en Windows: cuando crees un archivo nuevo y
+     Pyright no lo encuentre, corré `:CocRestart`.
+5. En Windows Terminal, elegí **FiraCode Nerd Font** como fuente del perfil.
+6. Seguí con [Después de instalar](#después-de-instalar).
+
+### Linux (manual)
+
+No hay script para Linux; estos son los pasos equivalentes.
+
+1. **Neovim 0.12 o superior.** Los repositorios de muchas distros traen una
+   versión más vieja (comprobalo con `nvim --version`). Si es así, usá la
+   versión oficial:
+
+   ```bash
+   # x86_64 (en ARM: nvim-linux-arm64.tar.gz)
+   curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
+   sudo rm -rf /opt/nvim-linux-x86_64
+   sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
+   echo 'export PATH="/opt/nvim-linux-x86_64/bin:$PATH"' >> ~/.bashrc   # o ~/.zshrc
+   ```
+
+2. **Herramientas base**, según tu distro:
+
+   ```bash
+   # Debian / Ubuntu
+   sudo apt install git curl tar build-essential python3 python3-pip python3-venv \
+     ripgrep fzf silversearcher-ag watchman xclip unzip
+
+   # Fedora
+   sudo dnf install git curl tar gcc make python3 python3-pip \
+     ripgrep fzf the_silver_searcher xclip unzip
+
+   # Arch
+   sudo pacman -S git curl tar base-devel python python-pip \
+     ripgrep fzf the_silver_searcher xclip unzip tree-sitter-cli
+   ```
+
+   En Wayland, cambiá `xclip` por `wl-clipboard` (lo usa el portapapeles
+   del sistema, `clipboard=unnamedplus`).
+
+   `watchman` puede no estar en los repositorios oficiales de Fedora o Arch:
+   buscá el paquete en tu distro o usá el binario de las
+   [releases de watchman](https://github.com/facebook/watchman/releases).
+   Sin él la config funciona igual; solo vas a necesitar `:CocRestart`
+   después de crear archivos nuevos.
+
+3. **`tree-sitter` CLI 0.26.1+** (en Arch ya quedó instalado en el paso 2).
+   Si tu gestor de paquetes no lo tiene o trae una versión más vieja,
+   descargá el binario de Linux desde las
+   [releases de tree-sitter](https://github.com/tree-sitter/tree-sitter/releases)
+   y copialo a `~/.local/bin` (que tiene que estar en tu `PATH`). No uses la
+   versión de npm.
+
+4. **Node.js 24.12 o superior y yarn.** Las versiones de apt/dnf suelen
+   quedarse cortas; lo más simple es [nvm](https://github.com/nvm-sh/nvm):
+
+   ```bash
+   nvm install --lts
+   npm install -g yarn
+   ```
+
+5. **uv** (opcional, para los tipos de Django):
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+6. **Lenguajes que uses** (opcional): Go (`go` + `gopls`), un JDK 17+,
+   Kotlin (`kotlinc` + `kotlin-language-server`) y `black` para Python.
+   Sin Go, `vim-hexokinase` no se compila y no vas a ver los colores en el
+   código; el resto funciona igual.
+
+7. **pynvim** (host de Python para Neovim):
+
+   ```bash
+   python3 -m pip install --user pynvim
+   ```
+
+   Si tu distro bloquea `pip install --user` ("externally-managed-environment"),
+   instalalo con el paquete del sistema (`python3-pynvim` en Debian/Ubuntu,
+   `python3-neovim` en Fedora, `python-pynvim` en Arch).
+
+8. **Esta config y los plugins:**
+
+   ```bash
+   git clone https://github.com/sergionvte/nvim-config.git ~/.config/nvim
+   nvim --headless "+Lazy! sync" +qall
+   ```
+
+9. **Fuente:** instalá FiraCode Nerd Font desde
+   [nerdfonts.com](https://www.nerdfonts.com/font-downloads), copiá los
+   `.ttf` a `~/.local/share/fonts`, corré `fc-cache -f` y elegila en tu
+   terminal.
+10. Seguí con [Después de instalar](#después-de-instalar).
+
+### Después de instalar
+
+1. Abrí Neovim. La primera vez tarda un poco más: lazy.nvim termina de
+   instalar plugins, coc instala sus extensiones y en segundo plano se
+   instalan los tipos de Django (aparece "django-stubs instalado para
+   Pyright").
+2. Corré `:CheckTools`. Te dice, lenguaje por lenguaje, si falta algún
+   compilador, LSP o formateador (y si falta watchman). Si está todo
+   instalado, solo te confirma que no falta nada.
+3. Si algo no anda, revisá:
+   - `:Lazy` — plugins instalados o con errores.
+   - `:CocList extensions` — extensiones de coc.
+   - `:checkhealth` — diagnóstico general de Neovim (portapapeles, Python,
+     Node, treesitter).
+
+Además, si abrís un archivo de un lenguaje al que le falta algo, te avisa
+una sola vez (no en cada archivo).
+
+Para actualizar la config en una máquina que ya la tiene:
+
+```bash
+cd ~/.config/nvim && git pull     # en Windows: cd $env:LOCALAPPDATA\nvim
+nvim --headless "+Lazy! restore" +qall
 ```
-:CheckTools
-```
 
-Te dice, lenguaje por lenguaje, si falta algún compilador/LSP/formateador.
-Silencioso si está todo instalado; si abrís un archivo de un lenguaje al que
-le falta algo, te avisa una sola vez (no en cada archivo).
+`Lazy! restore` deja los plugins en las versiones de `lazy-lock.json`.
 
 ## Estructura de archivos
 
@@ -59,6 +244,16 @@ graphify-out/, .opencode/     Metadata de herramientas de IA (no versionada,
 `coc-clangd` descarga su propio `clangd` la primera vez que hace falta (o usa
 el del sistema, p. ej. el de Xcode Command Line Tools en macOS) — no hace
 falta instalar nada aparte para C/C++.
+
+Para Python/Django, `lua/config/coc_portable.lua` instala `django-stubs` (los
+tipos de Django) en `~/.local/share/nvim/python-stubs` la primera vez que se
+abre Neovim, con `uv` (o `pip` si no hay `uv`); sin ellos Pyright da falsos
+positivos como `default=0` en un campo de modelo. Para actualizarlos, borrá
+esa carpeta y volvé a abrir Neovim.
+
+`watchman` (ver [Instalación](#instalación)) es lo que usa coc para
+avisarle a los LSP de archivos nuevos: sin él, Pyright no resuelve un módulo
+recién creado (`from app.forms import ...`) hasta `:CocRestart`.
 
 ## Atajos principales
 

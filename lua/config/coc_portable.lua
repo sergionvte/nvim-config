@@ -93,6 +93,59 @@ if java_home then
   }
 end
 
+-- python.analysis.extraPaths: Django no trae tipos, así que Pyright los deduce
+-- de su código y da falsos positivos (p. ej. `default=0` en un Field: "not
+-- assignable to type[NOT_PROVIDED]"). Esta carpeta global tiene django-stubs
+-- para todos los proyectos. Si falta (instalación nueva), se instala sola en
+-- segundo plano con uv (o pip) y se reinicia Pyright al terminar. Para
+-- actualizarla: borrar la carpeta y abrir Neovim, o a mano:
+--   uv pip install --target ~/.local/share/nvim/python-stubs --no-deps --upgrade django-stubs django-stubs-ext
+-- --no-deps: sin él se instalaría Django ahí y taparía el del proyecto.
+-- Se instala en <carpeta>.tmp y se renombra al final, así una instalación
+-- cortada a medias no deja la carpeta "existente" pero incompleta.
+local python_stubs = vim.fn.stdpath('data') .. '/python-stubs'
+user_config['python.analysis.extraPaths'] = { python_stubs }
+
+local function install_python_stubs()
+  local tmp = python_stubs .. '.tmp'
+  local packages = { 'django-stubs', 'django-stubs-ext' }
+  local cmd
+  if exepath('uv') then
+    cmd = { 'uv', 'pip', 'install', '--quiet', '--no-deps', '--target', tmp }
+  else
+    local python = exepath('python3') or exepath('python')
+    if not python then
+      return
+    end
+    cmd = { python, '-m', 'pip', 'install', '--quiet', '--no-deps', '--target', tmp }
+  end
+  vim.list_extend(cmd, packages)
+
+  vim.fn.delete(tmp, 'rf')
+  vim.system(cmd, { text = true }, vim.schedule_wrap(function(result)
+    if result.code ~= 0 or vim.fn.rename(tmp, python_stubs) ~= 0 then
+      vim.fn.delete(tmp, 'rf')
+      vim.notify('No se pudo instalar django-stubs:\n' .. (result.stderr or ''), vim.log.levels.WARN)
+      return
+    end
+    vim.notify('django-stubs instalado para Pyright')
+    if vim.g.coc_service_initialized == 1 then
+      pcall(vim.cmd, 'silent! CocCommand pyright.restartserver')
+    end
+  end))
+end
+
+-- Un .tmp reciente = otra instancia de Neovim instalando ahora mismo; uno de
+-- más de 10 min = instalación cortada, se reintenta.
+local function install_in_progress()
+  local stat = (vim.uv or vim.loop).fs_stat(python_stubs .. '.tmp')
+  return stat ~= nil and os.time() - stat.mtime.sec < 600
+end
+
+if vim.fn.isdirectory(python_stubs) == 0 and not install_in_progress() then
+  install_python_stubs()
+end
+
 if next(user_config) ~= nil then
   vim.g.coc_user_config = vim.tbl_deep_extend('force', vim.g.coc_user_config or {}, user_config)
 end
