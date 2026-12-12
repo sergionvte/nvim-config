@@ -45,6 +45,29 @@ require('neo-tree').setup({
         require('neo-tree.command').execute({ action = 'close' })
       end,
     },
+    -- Al arrancar nvim sin archivo (o en un directorio) queda un buffer
+    -- [No Name] vacío; tras abrir un archivo desde el árbol se borra, salvo
+    -- que tenga contenido o siga visible en alguna ventana.
+    {
+      event = 'file_opened',
+      handler = function()
+        vim.schedule(function()
+          for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+            if vim.api.nvim_buf_is_valid(buf)
+              and vim.bo[buf].buflisted
+              and vim.bo[buf].buftype == ''
+              and vim.api.nvim_buf_get_name(buf) == ''
+              and not vim.bo[buf].modified
+              and vim.fn.bufwinid(buf) == -1
+              and vim.api.nvim_buf_line_count(buf) == 1
+              and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ''
+            then
+              pcall(vim.api.nvim_buf_delete, buf, {})
+            end
+          end
+        end)
+      end,
+    },
   },
   window = {
     width = 30,
